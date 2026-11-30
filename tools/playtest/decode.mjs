@@ -1,15 +1,17 @@
 // [MINE] 사용자 시험 결과 코드 → 보고서용 표 (11/30)
-// 사용: node tools/playtest/decode.mjs 결과.txt [더.txt …] > 정리.md
+// 사용: node tools/playtest/decode.mjs 결과.txt [더.txt …] [--exclude ID,ID] > 정리.md   (--exclude = 빼고 셀 시험 id, 예: 본인 예행)
 //  · 파일 안 어디든 'SLPT1.…' 코드가 있으면 읽음 (카카오톡 대화 내보내기를 그대로 넣어도 됨). 같은 시험 id는 마지막 제출만
 //  · P1~Pn = 제출 시각 순. 성공 기준 1(위험 인지, 11/30 확정)은 '이 게임 처음 + 비전공'인 사람만 대상
 import { readFileSync } from 'node:fs';
 
-const files = process.argv.slice(2);
+const args = process.argv.slice(2), xi = args.indexOf('--exclude');
+const exclude = new Set(xi >= 0 ? (args[xi + 1] ?? '').split(',').map(x => x.trim().toUpperCase()).filter(Boolean) : []);
+const files = args.filter((a, i) => i !== xi && i !== xi + 1 || xi < 0);
 if (!files.length) { console.error('사용: node tools/playtest/decode.mjs 결과.txt [...]'); process.exit(1); }
 const decode = (code) => JSON.parse(Buffer.from(code.slice(6).replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8'));
 const byId = new Map();
 for (const f of files) for (const m of readFileSync(f, 'utf8').matchAll(/SLPT1\.[A-Za-z0-9_-]+/g)) {
-  try { const s = decode(m[0]); if (s.submitted) { const o = byId.get(s.id); if (!o || o.submittedAt < s.submittedAt) byId.set(s.id, s); } } catch (e) { console.error('읽지 못한 코드:', m[0].slice(0, 24), '…', e.message); }
+  try { const s = decode(m[0]); if (exclude.has(s.id)) continue; if (s.submitted) { const o = byId.get(s.id); if (!o || o.submittedAt < s.submittedAt) byId.set(s.id, s); } } catch (e) { console.error('읽지 못한 코드:', m[0].slice(0, 24), '…', e.message); }
 }
 const P = [...byId.values()].sort((a, b) => a.submittedAt.localeCompare(b.submittedAt)).map((s, i) => ({ ...s, P: `P${i + 1}` }));
 if (!P.length) { console.error('제출된 결과 코드가 없습니다.'); process.exit(1); }
@@ -34,6 +36,8 @@ const eligible = P.filter(s => s.survey.q14 === 'first' && s.survey.q18 === 'no'
 const need = Math.ceil(eligible.length * 0.8);
 
 out.push(`# 사용자 시험 결과 (${P.length}명, ${new Date().toISOString().slice(0, 10)} 정리)`, '');
+out.push(row(['', '시험 id']), row(['---', '---']), ...P.map(s => row([s.P, s.id])), '');
+if (exclude.size) out.push(`뺀 시험 id: ${[...exclude].join(', ')}`, '');
 out.push('## 성공 기준 1 — 위험 인지 (설문)', '');
 out.push(`대상: 이 게임 처음 + 비전공 = ${eligible.length}명 (${eligible.map(s => s.P).join(', ') || '없음'}). 통과선: 대상의 80% 이상 = ${need}명 이상, ③은 1명 이하.`, '');
 const c1 = eligible.filter(s => s.survey.q1 >= 4).length, c2 = eligible.filter(s => s.survey.q2 >= 4).length, c3 = eligible.filter(s => s.survey.q9 === 'unaware').length;
@@ -51,12 +55,14 @@ const avg = (k) => { const v = P.map(s => s.survey[k]).filter(x => typeof x === 
 out.push('', `평균 (점수로 답한 사람만): Q1 ${avg('q1')} · Q2 ${avg('q2')} · Q3 ${avg('q3')} · Q4 ${avg('q4')} · Q5 ${avg('q5')} · Q6 ${avg('q6')} · Q7 ${avg('q7')} · Q8 ${avg('q8')}`, '');
 
 out.push('## 보조 자료 — 자동 기록 (합격선 없음, 조작 실력·기기 성능이 섞인 값)', '');
-out.push(row(['', ...STAGES.map(st => `${st} 시간(발각)`), '전체 시간', '발각', '같은 장치 연달아', '해킹 사용', '해킹 모드(초)', '새 게임', '튜토리얼']));
-out.push(row(Array(11).fill('---')));
+out.push('스테이지 시간 = 그 스테이지 시계(튜토리얼·생성 연출·엘리베이터·일시 정지 제외, 들켜서 다시 한 시간 포함). 실제 경과 = 시작 안내에서 [시작하기] → 마지막 스테이지 통과(로딩·튜토리얼·일시 정지 포함).', '');
+out.push(row(['', ...STAGES.map(st => `${st} 시간(발각)`), '스테이지 합', '실제 경과', '발각', '같은 장치 연달아', '해킹 사용', '해킹 모드(초)', '새 게임', '튜토리얼']));
+out.push(row(Array(12).fill('---')));
 for (const s of P) {
   const cl = STAGES.map(st => lastClear(s, st)), tot = cl.reduce((a, r) => a + (r?.time ?? 0), 0);
   const hs = Object.values(s.hackSec ?? {}).reduce((a, b) => a + b, 0);
-  out.push(row([s.P, ...cl.map(r => (r ? `${mmss(r.time)} (${r.detections})` : '미통과')), mmss(tot), s.dets.length, repeats(s), s.hacks.length, hs.toFixed(0), s.newGames, lastClear(s, 'STAGE 1')?.tutorial ?? '-']));
+  const wall = s.finishedAt && s.startedAt ? (Date.parse(s.finishedAt) - Date.parse(s.startedAt)) / 1000 : null;
+  out.push(row([s.P, ...cl.map(r => (r ? `${mmss(r.time)} (${r.detections})` : '미통과')), mmss(tot), wall != null ? mmss(wall) : '-', s.dets.length, repeats(s), s.hacks.length, hs.toFixed(0), s.newGames, lastClear(s, 'STAGE 1')?.tutorial ?? '-']));
 }
 out.push('');
 out.push('### 발각 목록', '');
