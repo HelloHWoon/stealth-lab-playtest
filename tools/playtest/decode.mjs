@@ -47,6 +47,17 @@ out.push(row(['② Q2 그림자 = 안 들킴 4점 이상', `${c2} / ${eligible.l
 out.push(row(['③ Q9 "위험한 줄 몰랐어요"', `${c3}명`, c3 <= 1 ? '통과' : '미달']));
 out.push('', `**종합: ${c1 >= need && c2 >= need && c3 <= 1 && eligible.length ? '통과' : '미달'}**${eligible.length < 5 ? ` (대상 ${eligible.length}명 — 기준은 5명)` : ''}`, '');
 
+// 자료 점검: 설문 답과 자동 기록이 어긋나는 사람, 화면이 느렸던 사람 (해석할 때 따로 표시)
+const flags = [];
+for (const s of P) {
+  const a = s.survey, n = s.dets.length, F = s.fps, slow = F.n ? F.low30 / F.n : 0;
+  if (n > 0 && (a.q9 === 'never' || a.q3 === 'never')) flags.push(`${s.P}: 설문은 '한 번도 안 들킴'(${[a.q3 === 'never' && 'Q3', a.q9 === 'never' && 'Q9'].filter(Boolean).join('·')})인데 자동 기록은 ${n}번 들킴 → 이 사람의 Q3·Q9는 신뢰하기 어려움`);
+  if (n === 0 && a.q9 && a.q9 !== 'never') flags.push(`${s.P}: 자동 기록은 0번 들켰는데 Q9를 '${lbl('q9', a.q9)}'로 답함`);
+  if (slow > 0.5) flags.push(`${s.P}: 플레이한 시간의 ${Math.round(slow * 100)}%가 30fps 미만(평균 ${(F.sum / F.n).toFixed(1)}fps) → 시간·발각 횟수에 기기 성능이 크게 섞임`);
+  if (s.newGames > 0) flags.push(`${s.P}: '새 게임'을 ${s.newGames}번 눌러 처음부터 다시 함 → 발각 목록에 그 전 시도의 발각도 들어 있음(스테이지 표는 마지막 통과 기준)`);
+}
+if (flags.length) out.push('## 자료 점검 (해석할 때 주의)', '', ...flags.map(f => `- ${f}`), '');
+
 out.push('## 사람별 설문', '');
 out.push(row(['', '처음', '전공', '게임', '1인칭', '조작', 'Q1 빛', 'Q2 그림자', 'Q3 이유', 'Q4 해킹', 'Q5 안내', 'Q6 조작', 'Q7 재미', 'Q8 또', 'Q9 들킨 경우', 'Q10 어지러움']));
 out.push(row(Array(16).fill('---')));
