@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>잠입 로봇 시험장</title>
+  </head>
+  <body>
+    <!-- 플레이 화면 UI (11/27 시안 → 구현): 평소에는 화면 고정 UI 없음(조준점 + 손 장치 화면의 용량 칸),
+         해킹 모드 = 정보 층(목표·분석·처리 용량·세상 시간·발각), 사건은 큰 글자(#big) -->
+    <div class="ov fp-only" id="xhair"></div>
+    <div class="ov fp-only" id="tprompt" hidden><div class="tpl"></div><div class="tpb"><i></i><i></i><i></i><i></i></div></div>
+    <!-- 단말기 정보 (11/27): 바라본 단말기에 연결된 문 둘레 틀 -->
+    <div class="ov fp-only" id="tdoor" hidden><div class="fb"><i></i><i></i><i></i><i></i></div><div class="tg"></div></div>
+    <div class="ov" id="gauges"></div>
+    <div class="ov" id="htimers"></div>
+    <div class="ov fp-only khint" id="tabHint" hidden></div>
+    <!-- 방향 감지 표시 (11/29): 조준점 둘레, 나를 보고 있는 장치 쪽 쐐기 -->
+    <div class="ov" id="ddir"></div>
+    <!-- 목표 알림 (11/29): 평소 화면에서 목표가 바뀔 때만 4초 -->
+    <div class="ov fp-only" id="goalToast" hidden></div>
+    <!-- 연구원 대사 (11/29): 무전 자막(한국어) · 키 안내([C] 앉기) · 빈 공간 튜토리얼 건너뛰기 — 키는 자막에 넣지 않고 안내로 따로 -->
+    <div class="ov fp-only khint" id="keyHint" hidden></div>
+    <div class="ov khint" id="skipHint" hidden></div>
+    <div id="radio"></div>
+    <div class="ov hack-only" id="hinfo"><div class="k" id="hRoom"></div><div class="g" id="hGoal"></div><div class="a" id="hAn"></div></div>
+    <div class="ov hack-only" id="hdet"></div>
+    <div class="ov hack-only" id="hackTag">해킹 모드</div>
+    <div class="ov hack-only" id="reticle"><i></i><i></i><i></i><i></i></div>
+    <div class="ov hack-only" id="tline" hidden></div>
+    <div class="ov hack-only" id="tbox" hidden><i></i><i></i><i></i><i></i></div>
+    <div class="ov hack-only" id="tline2" hidden></div>
+    <div class="ov hack-only" id="tinfo" hidden></div>
+    <div class="ov hack-only" id="thacks" hidden></div>
+    <div class="ov hack-only" id="cap"><div class="lab"><span data-en="Capacity">처리 용량</span> <span id="capNum"></span><em id="capRate"></em></div><div class="cells" id="capCells"></div></div>
+    <div class="ov cam-only" id="rec"></div>
+    <div class="ov cam-only" id="ts"></div>
+    <div class="ov cam-only" id="camHint"></div>
+    <div class="ov" id="msg"></div>
+    <div class="ov" id="perf" hidden></div>
+    <!-- 메인 메뉴 (11/27): 뒤에서 메뉴 방 연출이 돌고, 왼쪽에 빨간 글자 메뉴. Esc로 멈췄을 때도 같은 메뉴(일시 정지) -->
+    <div class="menu" id="menu" hidden>
+      <div class="mside">
+        <div class="mtitle"><b data-en="AI Stealth Robot Test Site">AI 잠입 로봇 시험장</b><span id="menuSub"></span></div>
+        <div class="mbtns">
+          <button type="button" data-act="new" data-en="New game">새 게임</button>
+          <button type="button" data-act="continue" data-en="Continue">이어하기</button>
+          <button type="button" data-act="lab" data-en="Lab">실험실</button>
+          <button type="button" data-act="options" data-en="Options">옵션</button>
+        </div>
+        <div class="mnote" id="menuNote"></div>
+      </div>
+      <!-- 조작키 안내는 메인 화면에서 뺌 (11/30 본인) — 일시 정지 창에만 -->
+    </div>
+    <!-- 실험실 (11/27): 캠페인과 따로 여는 방 목록 — 나중에 수치 조절 실험 화면으로 키울 자리. 목록은 level/stages.js의 LAB -->
+    <div class="menu" id="lab" hidden>
+      <div class="oside">
+        <div class="mtitle"><b data-en="Lab">실험실</b><span data-en="Separate from campaign progress">캠페인 진행·저장과 따로 · 수치 조절 실험(준비 중)</span></div>
+        <div class="labs" id="labList"></div>
+        <div class="mbtns"><button type="button" data-act="back" data-en="Back">돌아가기</button></div>
+        <div class="mnote" id="labNote"></div>
+      </div>
+    </div>
+    <!-- 일시 정지 (11/27): 게임 중 Esc. 멈춘 화면 위 왼쪽에 어두운 그라데이션 + 같은 빨간 글자 메뉴 -->
+    <div class="menu" id="pause" hidden>
+      <div class="mside">
+        <div class="mtitle"><b data-en="Paused">일시 정지</b><span id="pauseSub"></span></div>
+        <div class="mbtns">
+          <button type="button" data-act="resume" data-en="Resume">재개</button>
+          <button type="button" data-act="restart" data-en="Restart">재시작</button>
+          <button type="button" data-act="options" data-en="Options">옵션</button>
+          <button type="button" data-act="main" data-en="Main menu">메인 화면으로</button>
+        </div>
+        <div class="mnote" id="pauseNote"></div>
+      </div>
+      <div class="mhelp">
+        <span id="pauseHelp"></span><br>
+        <span class="dim" id="pauseGoal"></span>
+      </div>
+    </div>
+    <div class="menu" id="options" hidden>
+      <div class="oside">
+      <div class="mtitle"><b data-en="Options">옵션</b></div>
+      <div class="opt">
+        <div class="olab">언어 · Language</div>
+        <div class="seg" id="optLang"><button type="button" data-lang="ko">한국어</button><button type="button" data-lang="en">English</button></div>
+      </div>
+      <div class="opt">
+        <div class="olab" data-en="Graphics quality">그래픽 품질</div>
+        <div class="seg" id="optQuality">
+          <button type="button" data-q="low">하</button><button type="button" data-q="mid">중</button><button type="button" data-q="high">상</button>
+        </div>
+        <div class="odesc" id="optQualityDesc"></div>
+      </div>
+      <div class="opt">
+        <div class="olab" data-en="Photosensitivity protection">광과민성 보호</div>
+        <label class="tog"><input type="checkbox" id="optSafe"><span id="optSafeLab"></span></label>
+        <div class="odesc" data-en="Reduces fast flashing effects (detection glitch lines, hack mode transition bands). Turn on if you are sensitive to light.">켜면 빠르게 깜빡이는 효과(발각 연출의 선 지직거림, 해킹 모드 전환의 띠 깜빡임 등)를 줄입니다. 빛에 민감하시면 켜 두세요.</div>
+      </div>
+      <div class="opt">
+        <div class="olab"><span data-en="Mouse sensitivity">마우스 감도</span> <span id="optMouseVal"></span></div>
+        <input type="range" id="optMouse">
+      </div>
+      <div class="opt">
+        <div class="olab"><span data-en="Volume">소리 크기</span> <span id="optVolVal"></span></div>
+        <input type="range" id="optVol">
+      </div>
+      <div class="opt">
+        <div class="olab" data-en="Controls">조작 설정</div>
+        <div class="keys" id="optKeys"></div>
+      </div>
+      <div class="mbtns"><button type="button" data-act="back" data-en="Back">돌아가기</button></div>
+      </div>
+    </div>
+    <!-- 큰 글자 사건: 시험실 시작 / 출구 개방 / 발각 / 시험 통과 -->
+    <div id="big" hidden><div class="bk"></div><div class="bw"><div class="bkk"></div><div class="bt"></div><div class="bl"></div><div class="bs"></div><div class="bh"></div></div></div>
+    <div id="over" hidden></div>
+    <!-- 결과 보고서 (11/29): 연구원의 시험 보고서 — ui/report.js -->
+    <div id="report" hidden></div>
+    <!-- 실험실 (11/30): 원리 노트(교탁 책) · 조정 콘솔 · 켜 둔 원리의 숫자 카드 (lab/) -->
+    <div id="clickHint" class="khint" data-en="Click the screen to continue">화면을 클릭하면 계속</div>
+    <div id="labCard" class="ov" hidden></div>
+    <div id="labBook" hidden></div>
+    <div id="labConsole" hidden></div>
+    <!-- 엘리베이터 출구: 올라가며 어두워짐 (11/27) -->
+    <div id="fade" hidden></div>
+    <!-- 스테이지 로딩 화면 (11/27): 검은 화면 + 맨 아래 얇은 빨간 진행 줄. 처음 켤 때부터 보이게 hidden 없이 둠 -->
+    <div id="loading"><div class="lbar"><i id="loadFill"></i></div></div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

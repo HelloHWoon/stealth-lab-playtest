@@ -1,0 +1,44 @@
+# 외부 코드·라이브러리·공식·에셋 출처
+
+## 라이브러리
+- three.js 0.187.0 — MIT — https://threejs.org — npm, 수정하지 않음
+  - addons: RoundedBoxGeometry, BufferGeometryUtils.mergeGeometries (모양·지오메트리 합치기에만 사용)
+- Vite — MIT — https://vite.dev — 개발 서버·빌드
+- @fontsource/orbit 5.3.0 — SIL Open Font License 1.1 — https://fontsource.org/fonts/orbit — 글꼴 파일(woff2)을 npm으로 받아 빌드에 함께 넣음(인터넷 없이 동작), 수정하지 않음
+
+## 참고한 공식 (코드에 [REF] 표시)
+- ACES 톤 매핑 근사: Krzysztof Narkowicz, "ACES Filmic Tone Mapping Curve" (2016) — src/render/shaders/composite.js
+- 인터리브드 그래디언트 노이즈: Jorge Jimenez, "Next Generation Post Processing in Call of Duty: Advanced Warfare" (SIGGRAPH 2014) — src/render/shaders/volume.js
+
+## 에셋
+- 글꼴 Orbit — 제작 JAMO(조수운), SIL Open Font License 1.1 — https://github.com/JAMO-TYPEFACE/Orbit — 화면 글자(메뉴·HUD 한글). 라이선스 전문은 node_modules/@fontsource/orbit/LICENSE
+- 효과음 16개 — Kenney (kenney.nl), Creative Commons CC0 — 본인이 내려받음. 묶음은 원래 파일 이름으로 판단: Impact Sounds · Interface Sounds · Sci-fi Sounds — src/audio/sfx/ (용도에 맞게 이름을 바꿈)
+  | 저장소 파일 | 원래 파일 (Kenney) | 용도 |
+  |---|---|---|
+  | footstep.ogg | footstep_concrete_003.ogg (Impact Sounds) | 발소리 |
+  | ui_click.ogg | scratch_003.ogg (Interface Sounds) | 메뉴·창 버튼 클릭 |
+  | terminal_press.ogg | switch_004.ogg (Interface Sounds) | 단말기 버튼 (문 열기) |
+  | terminal_deny.ogg | error_008.ogg (Interface Sounds) | 단말기 상호작용 불가 |
+  | item_pickup.ogg | drop_003.ogg (Interface Sounds) | 물건 획득 (아직 물건 없음) |
+  | exposure_tick_loop.ogg | scroll_002.ogg (Interface Sounds) | 노출 게이지가 오르는 동안 반복 |
+  | detected_hacked_loop.ogg | spaceEngineLarge_003.ogg (Sci-fi Sounds) | 발각 — 내가 해킹당하는 소리 |
+  | hack_mode_switch.ogg | thrusterFire_003.ogg (Sci-fi Sounds) | 해킹 모드 켜기·끄기 |
+  | (ui_click.ogg 함께 씀) | scratch_003.ogg (Interface Sounds) | 해킹 실행 성공 — 메뉴 클릭과 같은 파일 |
+  | scan_progress.ogg | impactWood_heavy_004.ogg (Impact Sounds) | 스캔·분석 중 반복 (0.125초마다, 11/27 impactMining_002에서 바꿈) |
+  | ui_hover.ogg | impactSoft_heavy_002.ogg (Impact Sounds) | 메뉴·창 버튼에 마우스를 올릴 때 |
+  | elevator_door.ogg | forceField_001.ogg (Sci-fi Sounds) | 엘리베이터 문 열림·닫힘 |
+  | elevator_rise_loop.ogg | spaceEngineLow_000.ogg (Sci-fi Sounds) | 엘리베이터 상승 |
+  | stage_build_loop.ogg | spaceEngineLow_003.ogg (Sci-fi Sounds) | 시작·재시작 연출의 맵 생성 |
+  | keypad_key.ogg | select_002.ogg (Interface Sounds) | 키패드 숫자 하나 누를 때마다 (11/29) |
+  | keypad_ok.ogg | question_004.ogg (Interface Sounds) | 비밀번호 맞음 (11/29) |
+  | air_shower_loop.ogg | thrusterFire_004.ogg (Sci-fi Sounds) | 에어 샤워 분사, 게임에서 재생 속도 1.35배 (11/29) |
+  - 원본 그대로: 12개 (아래 4개 빼고 전부). 바꾼 것: detected_hacked_loop.ogg = 원본 5초의 끝 0.6초와 처음 0.6초를 같은 세기로 섞어 이음매 없는 4.4초 고리를 만들고 두 번 이은 8.8초 (Vorbis 품질 4로 다시 인코딩)
+  - elevator_rise_loop.ogg · stage_build_loop.ogg = 같은 방법으로 만든 4.4초 고리 (한 번 이음, Vorbis 품질 4) / air_shower_loop.ogg = 같은 방법 4.4초 고리 (Vorbis 품질 5)
+  - hack_mode_switch.ogg는 파일은 원본 그대로(5초), 게임에서 1.2초부터 0.5초만 재생
+- 연구원 음성 103개 (AI 생성물, 11/29 — 1차 36개, 2차 62개 추가 + 7개 다시 생성 / 11/30 — 5개 추가) — src/audio/voice/*.ogg, 대사 = src/dialogue/lines.js
+  - 음성 합성 모델: Kokoro-82M v1.0 (hexgrad) — Apache License 2.0 — https://huggingface.co/hexgrad/Kokoro-82M
+    (모델 카드: 학습 데이터는 public domain·Apache/MIT 등 허용 라이선스 음성 + 대형 업체 TTS 합성 음성 + Koniwa tnc(CC BY 3.0)·SIWIS(CC BY 4.0))
+  - 실행: kokoro-onnx (thewh1teagle, MIT) — https://github.com/thewh1teagle/kokoro-onnx — 모델 파일 kokoro-v1.0.onnx·voices-v1.0.bin(같은 저장소 릴리스 model-files-v1.0)
+  - 목소리: 책임연구원 = am_michael(0.95배 속도), 연구원 = af_heart(1.05배 속도). 만든 뒤 앞뒤 무음 자르기·음량 맞춤(EBU R128 −18 LUFS)·Ogg Vorbis 품질 4 (ffmpeg) — tools/voice/make_voice.py
+  - 무전 느낌(대역 제한·잡음·삑)은 파일이 아니라 게임에서 Web Audio로 (src/audio/sound.js)
+- 그 밖의 형태는 모두 코드로 생성
