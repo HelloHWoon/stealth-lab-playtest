@@ -566,7 +566,7 @@ body.labui #tprompt, body.labui #keyHint, body.labui #tabHint, body.labui #goalT
 body.clickwait #clickHint { display: block; }
 
 /* ---------- 사용자 시험 모드 (시험용 저장소 전용, 11/30): 시작 안내 · 설문 · 결과 — 결과 보고서와 같은 흰 종이 문서 ---------- */
-#pt { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; background: rgba(6, 6, 8, .62); pointer-events: auto; overflow: auto; }
+#pt { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; background: rgba(6, 6, 8, .62); pointer-events: auto; overflow: hidden; }   /* 바깥은 스크롤 없음 — 스크롤은 안쪽 종이(.ptp)만 */
 #pt .ptp { width: min(720px, 94vw); max-height: 94vh; overflow: auto; box-sizing: border-box; padding: clamp(18px, 3vh, 34px) clamp(18px, 3vw, 40px);
   background: #f4f3ef; color: #151515; border-top: 6px solid #151515; box-shadow: 0 20px 60px rgba(0, 0, 0, .5); font-size: 16px; line-height: 1.6; }
 #pt.intro .ptp { border-top-color: #12b5bd; }
@@ -589,7 +589,10 @@ body.clickwait #clickHint { display: block; }
 #pt .lk { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: .4em; }
 #pt .lk .lo, #pt .lk .hi { font-size: 13px; color: #6b6b6b; }
 #pt .lk label { cursor: pointer; }
-#pt .lk input, #pt .ch input, #pt .ex input { position: absolute; opacity: 0; pointer-events: none; }
+/* 11/30 버그(본인 보고): 문항을 누르면 설문 종이가 위로 밀려 사라짐 — 숨긴 라디오(absolute)의 기준 상자가 바깥 #pt(fixed)라 클릭 때 받은 포커스를
+   보이게 하려고 브라우저가 #pt를 스크롤함(헤드리스 재현: #pt scrollTop 0 → 1306). → 라벨을 기준(relative)으로 두어 라디오가 제 버튼 안에 있게 */
+#pt .lk label, #pt .ch label, #pt .ex { position: relative; }
+#pt .lk input, #pt .ch input, #pt .ex input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
 #pt .lk b { display: grid; place-items: center; width: 42px; height: 42px; border: 1.5px solid #9a988f; background: #fff; font-size: 17px; }
 #pt .lk input:checked + b { background: #151515; color: #fff; border-color: #151515; }
 #pt .lk input:focus-visible + b, #pt .ch input:focus-visible + span, #pt .ex input:focus-visible + span { outline: 2px solid #12b5bd; outline-offset: 2px; }
